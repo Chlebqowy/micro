@@ -767,6 +767,7 @@ var BufKeyActions = map[string]BufKeyAction{
 	"SaveAll":                   (*BufPane).SaveAll,
 	"SaveAs":                    (*BufPane).SaveAs,
 	"Find":                      (*BufPane).Find,
+	"Replace":                   (*BufPane).Replace,
 	"FindLiteral":               (*BufPane).FindLiteral,
 	"FindNext":                  (*BufPane).FindNext,
 	"FindPrevious":              (*BufPane).FindPrevious,

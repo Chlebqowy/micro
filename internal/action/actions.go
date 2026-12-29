@@ -1090,6 +1090,43 @@ func (h *BufPane) FindLiteral() bool {
 	return h.find(false)
 }
 
+// Replace opens interactive prompts for search and replacement strings, then runs ReplaceCmd
+func (h *BufPane) Replace() bool {
+	h.searchOrig = h.Cursor.Loc
+	var eventCallback func(resp string)
+	if h.Buf.Settings["incsearch"].(bool) {
+		eventCallback = func(resp string) {
+			match, found, _ := h.Buf.FindNext(resp, h.Buf.Start(), h.Buf.End(), h.searchOrig, true, true)
+			if found {
+				h.Cursor.SetSelectionStart(match[0])
+				h.Cursor.SetSelectionEnd(match[1])
+				h.Cursor.OrigSelection[0] = h.Cursor.CurSelection[0]
+				h.Cursor.OrigSelection[1] = h.Cursor.CurSelection[1]
+				h.GotoLoc(match[1])
+			} else {
+				h.GotoLoc(h.searchOrig)
+				h.Cursor.ResetSelection()
+			}
+		}
+	}
+	InfoBar.Prompt("Replace: ", "", "Find", eventCallback, func(search string, canceled bool) {
+		if canceled || search == "" {
+			h.GotoLoc(h.searchOrig)
+			h.Cursor.ResetSelection()
+			return
+		}
+		InfoBar.Prompt("Replace with: ", "", "Replace", nil, func(replaceStr string, canceled bool) {
+			if canceled {
+				h.GotoLoc(h.searchOrig)
+				h.Cursor.ResetSelection()
+				return
+			}
+			h.ReplaceCmd([]string{search, replaceStr})
+		})
+	})
+	return true
+}
+
 // Search searches for a given string/regex in the buffer and selects the next
 // match if a match is found
 // This function behaves the same way as Find and FindLiteral actions:

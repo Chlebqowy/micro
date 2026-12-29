@@ -16,6 +16,7 @@ import (
 	ulua "github.com/zyedidia/micro/v2/internal/lua"
 	"github.com/zyedidia/micro/v2/internal/screen"
 	"github.com/zyedidia/micro/v2/internal/util"
+	"github.com/micro-editor/tcell/v2"
 )
 
 // StatusLine represents the information line at the bottom
@@ -104,6 +105,67 @@ func (s *StatusLine) FindOpt(opt string) any {
 }
 
 var formatParser = regexp.MustCompile(`\$\(.+?\)`)
+var colorTagParser = regexp.MustCompile(`\$\(color:([^)]*)\)`)
+
+type statusCell struct {
+	r     rune
+	combc []rune
+	style tcell.Style
+}
+
+func resolveStatusColor(spec string, active bool, base tcell.Style) tcell.Style {
+	spec = strings.TrimSpace(spec)
+	if spec == "" || spec == "reset" || spec == "default" {
+		return base
+	}
+	if !active {
+		if style, ok := config.Colorscheme[spec+".inactive"]; ok {
+			return style
+		}
+		return base
+	}
+	if style, ok := config.Colorscheme[spec]; ok {
+		return style
+	}
+	return config.StringToStyle(spec)
+}
+
+func parseStyledStatus(text []byte, active bool, base tcell.Style) []statusCell {
+	var cells []statusCell
+	curStyle := base
+
+	appendText := func(seg []byte) {
+		for len(seg) > 0 {
+			r, combc, size := util.DecodeCharacter(seg)
+			seg = seg[size:]
+			rw := runewidth.RuneWidth(r)
+			if rw <= 0 {
+				continue
+			}
+			for j := 0; j < rw; j++ {
+				if j == 0 {
+					cells = append(cells, statusCell{r: r, combc: combc, style: curStyle})
+				} else {
+					cells = append(cells, statusCell{r: ' ', combc: nil, style: curStyle})
+				}
+			}
+		}
+	}
+
+	last := 0
+	for _, loc := range colorTagParser.FindAllSubmatchIndex(text, -1) {
+		if loc[0] > last {
+			appendText(text[last:loc[0]])
+		}
+		spec := string(text[loc[2]:loc[3]])
+		curStyle = resolveStatusColor(spec, active, base)
+		last = loc[1]
+	}
+	if last < len(text) {
+		appendText(text[last:])
+	}
+	return cells
+}
 
 // Display draws the statusline to the screen
 func (s *StatusLine) Display() {
@@ -150,6 +212,9 @@ func (s *StatusLine) Display() {
 
 	formatter := func(match []byte) []byte {
 		name := match[2 : len(match)-1]
+		if bytes.HasPrefix(name, []byte("color:")) {
+			return match
+		}
 		if bytes.HasPrefix(name, []byte("opt")) {
 			option := name[4:]
 			return fmt.Append(nil, s.FindOpt(string(option)))
@@ -187,36 +252,18 @@ func (s *StatusLine) Display() {
 		}
 	}
 
-	leftLen := util.StringWidth(leftText, util.CharacterCount(leftText), 1)
-	rightLen := util.StringWidth(rightText, util.CharacterCount(rightText), 1)
+	leftCells := parseStyledStatus(leftText, s.win.IsActive(), statusLineStyle)
+	rightCells := parseStyledStatus(rightText, s.win.IsActive(), statusLineStyle)
+	leftLen := len(leftCells)
+	rightLen := len(rightCells)
 
 	for x := 0; x < s.win.Width; x++ {
 		if x < leftLen {
-			r, combc, size := util.DecodeCharacter(leftText)
-			leftText = leftText[size:]
-			rw := runewidth.RuneWidth(r)
-			for j := 0; j < rw; j++ {
-				c := r
-				if j > 0 {
-					c = ' '
-					combc = nil
-					x++
-				}
-				screen.SetContent(winX+x, y, c, combc, statusLineStyle)
-			}
-		} else if x >= s.win.Width-rightLen && x < rightLen+s.win.Width-rightLen {
-			r, combc, size := util.DecodeCharacter(rightText)
-			rightText = rightText[size:]
-			rw := runewidth.RuneWidth(r)
-			for j := 0; j < rw; j++ {
-				c := r
-				if j > 0 {
-					c = ' '
-					combc = nil
-					x++
-				}
-				screen.SetContent(winX+x, y, c, combc, statusLineStyle)
-			}
+			cell := leftCells[x]
+			screen.SetContent(winX+x, y, cell.r, cell.combc, cell.style)
+		} else if x >= s.win.Width-rightLen {
+			cell := rightCells[x-(s.win.Width-rightLen)]
+			screen.SetContent(winX+x, y, cell.r, cell.combc, cell.style)
 		} else {
 			screen.SetContent(winX+x, y, ' ', nil, statusLineStyle)
 		}

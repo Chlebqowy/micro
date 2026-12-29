@@ -69,7 +69,7 @@ var bufdefaults = map[string]string{
 	"ShiftPageDown":  "SelectPageDown",
 	"Ctrl-g":         "ToggleHelp",
 	"Alt-g":          "ToggleKeyMenu",
-	"Ctrl-r":         "ToggleRuler",
+	"Ctrl-r":         "Replace",
 	"Ctrl-l":         "command-edit:goto ",
 	"Delete":         "Delete",
 	"Ctrl-b":         "ShellMode",
