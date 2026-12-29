@@ -67,7 +67,7 @@ func InitCommands() {
 		"retab":       {(*BufPane).RetabCmd, nil},
 		"raw":         {(*BufPane).RawCmd, nil},
 		"textfilter":  {(*BufPane).TextFilterCmd, nil},
-		"fill":        {(*BufPane).FillCmd, nil},
+		"sequence":    {(*BufPane).SequenceCmd, nil},
 	}
 }
 
@@ -163,11 +163,11 @@ func (h *BufPane) TextFilterCmd(args []string) {
 	}
 }
 
-// FillCmd inserts the terms of an arithmetic sequence at the cursor's column in
+// SequenceCmd inserts the terms of an arithmetic sequence at the cursor's column in
 // the given number of lines, starting with the cursor's line
-func (h *BufPane) FillCmd(args []string) {
+func (h *BufPane) SequenceCmd(args []string) {
 	if len(args) < 1 || len(args) > 3 {
-		InfoBar.Error("usage: fill lines [increment] [characters]")
+		InfoBar.Error("usage: sequence lines [increment] [characters]")
 		return
 	}
 	if h.Buf.Type.Readonly {

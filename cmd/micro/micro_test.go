@@ -337,23 +337,23 @@ func TestSettingsPersistence(t *testing.T) {
 
 // more tests (rendering, tabs, plugins)?
 
-func TestFill(t *testing.T) {
+func TestSequence(t *testing.T) {
 	const start = "texttext2\naaaaa\nloremipsum\nhi\nbbbbbb\nabcde\nppp\n"
 
 	tests := []struct {
 		name, content, command, expected string
 		column                           int
 	}{
-		{"default", start, "fill 6", "text1text2\naaaa2a\nlore3mipsum\nhi4\nbbbb5bb\nabcd6e\nppp\n", 4},
-		{"increment", start, "fill 6 2", "text2text2\naaaa4a\nlore6mipsum\nhi8\nbbbb10bb\nabcd12e\nppp\n", 4},
-		{"characters", start, `fill 6 1 "abcdef"`, "textatext2\naaaaba\nlorecmipsum\nhid\nbbbbebb\nabcdfe\nppp\n", 4},
-		{"characters overflow", "\n\n\n\n", "fill 4 2 abc", "b\naa\nac\nbb\n", 0},
-		{"negative", "a\nb\n", "fill 2 -3", "-3a\n-6b\n", 0},
-		{"past the end", "a\nb", "fill 99", "1a\n2b\n", 0},
-		{"wide characters", "abcd\n日本語\n", "fill 2", "ab1cd\n日2本語\n", 2},
-		{"invalid lines", "a\n", "fill 0", "a\n", 0},
-		{"invalid increment", "a\n", "fill 1 x", "a\n", 0},
-		{"empty characters", "a\n", `fill 1 1 ""`, "a\n", 0},
+		{"default", start, "sequence 6", "text1text2\naaaa2a\nlore3mipsum\nhi4\nbbbb5bb\nabcd6e\nppp\n", 4},
+		{"increment", start, "sequence 6 2", "text2text2\naaaa4a\nlore6mipsum\nhi8\nbbbb10bb\nabcd12e\nppp\n", 4},
+		{"characters", start, `sequence 6 1 "abcdef"`, "textatext2\naaaaba\nlorecmipsum\nhid\nbbbbebb\nabcdfe\nppp\n", 4},
+		{"characters overflow", "\n\n\n\n", "sequence 4 2 abc", "b\naa\nac\nbb\n", 0},
+		{"negative", "a\nb\n", "sequence 2 -3", "-3a\n-6b\n", 0},
+		{"past the end", "a\nb", "sequence 99", "1a\n2b\n", 0},
+		{"wide characters", "abcd\n日本語\n", "sequence 2", "ab1cd\n日2本語\n", 2},
+		{"invalid lines", "a\n", "sequence 0", "a\n", 0},
+		{"invalid increment", "a\n", "sequence 1 x", "a\n", 0},
+		{"empty characters", "a\n", `sequence 1 1 ""`, "a\n", 0},
 	}
 
 	for _, softwrap := range []bool{false, true} {
@@ -376,7 +376,7 @@ func TestFill(t *testing.T) {
 				injectKey(tcell.KeyEnter, rune(tcell.KeyEnter), tcell.ModNone)
 				filled := string(buf.Bytes())
 
-				// a fill is undone and redone in one step
+				// a sequence is undone and redone in one step
 				if filled != before {
 					buf.UndoOneEvent()
 					assert.Equal(t, before, string(buf.Bytes()))
