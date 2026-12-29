@@ -571,6 +571,20 @@ func GetCharPosInLine(b []byte, visualPos int, tabsize int) int {
 	return i
 }
 
+// IntToChars writes a positive number using the given characters, counting like
+// spreadsheet columns: with "abc", 1 is a, 3 is c, 4 is aa and 5 is ab
+func IntToChars(n int, chars []rune) string {
+	if len(chars) == 1 {
+		// a single character can't count, so use it for every number
+		return string(chars)
+	}
+	var s []rune
+	for ; n > 0; n = (n - 1) / len(chars) {
+		s = append([]rune{chars[(n-1)%len(chars)]}, s...)
+	}
+	return string(s)
+}
+
 // ParseBool is almost exactly like strconv.ParseBool, except it also accepts 'on' and 'off'
 // as 'true' and 'false' respectively
 func ParseBool(str string) (bool, error) {

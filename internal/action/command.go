@@ -67,6 +67,7 @@ func InitCommands() {
 		"retab":       {(*BufPane).RetabCmd, nil},
 		"raw":         {(*BufPane).RawCmd, nil},
 		"textfilter":  {(*BufPane).TextFilterCmd, nil},
+		"fill":        {(*BufPane).FillCmd, nil},
 	}
 }
 
@@ -160,6 +161,68 @@ func (h *BufPane) TextFilterCmd(args []string) {
 		c.DeleteSelection()
 		h.Buf.Insert(c.Loc, bout.String())
 	}
+}
+
+// FillCmd inserts the terms of an arithmetic sequence at the cursor's column in
+// the given number of lines, starting with the cursor's line
+func (h *BufPane) FillCmd(args []string) {
+	if len(args) < 1 || len(args) > 3 {
+		InfoBar.Error("usage: fill lines [increment] [characters]")
+		return
+	}
+	if h.Buf.Type.Readonly {
+		InfoBar.Error("Buffer is read-only")
+		return
+	}
+
+	lines, err := strconv.Atoi(args[0])
+	if err != nil || lines < 1 {
+		InfoBar.Error("Invalid number of lines: ", args[0])
+		return
+	}
+
+	increment := 1
+	if len(args) > 1 {
+		increment, err = strconv.Atoi(args[1])
+		if err != nil {
+			InfoBar.Error("Invalid increment: ", args[1])
+			return
+		}
+	}
+
+	term := strconv.Itoa
+	if len(args) > 2 {
+		chars := []rune(args[2])
+		if len(chars) == 0 {
+			InfoBar.Error("Invalid characters: empty string")
+			return
+		}
+		if increment < 1 {
+			InfoBar.Error("The increment must be positive when using characters")
+			return
+		}
+		term = func(n int) string { return util.IntToChars(n, chars) }
+	}
+
+	h.RemoveAllMultiCursors()
+	h.Cursor.Deselect(true)
+	h.Cursor.StoreVisualX()
+
+	lines = util.Min(lines, h.Buf.LinesNum()-h.Cursor.Y)
+	deltas := make([]buffer.Delta, lines)
+	for i := range deltas {
+		// Always move from the first line, so that short lines
+		// don't affect the column in the lines after them
+		c := *h.Cursor
+		c.DownN(i)
+		deltas[i] = buffer.Delta{Text: []byte(term((i + 1) * increment)), Start: c.Loc, End: c.Loc}
+	}
+	end := h.Cursor.Loc
+	end.X += util.CharacterCount(deltas[0].Text)
+
+	h.Buf.MultipleReplace(deltas)
+	h.GotoLoc(end)
+	InfoBar.Message(fmt.Sprintf("Filled %d lines", lines))
 }
 
 // TabMoveCmd moves the current tab to a given index (starts at 1). The

@@ -113,6 +113,14 @@ quotes here but these are not necessary when entering the command in micro.
    the shell command.  For example, to sort a list of numbers, first select
    them, and then execute `> textfilter sort -n`.
 
+* `fill 'lines' ['increment'] ['characters']`: inserts the numbers 1, 2, 3...
+   at the cursor's column in the given number of lines, starting with the
+   current line. Lines that are too short get the number at their end.
+   With an increment, the numbers are its multiples: `fill 6 2` inserts 2, 4,
+   6, 8, 10 and 12. With characters, those are used instead of numbers:
+   `fill 6 1 abcdef` inserts a, b, c, d, e and f. After the last character it
+   continues with aa, ab and so on.
+
 * `log`: opens a log of all messages and debug statements.
 
 * `plugin list`: lists all installed plugins.
