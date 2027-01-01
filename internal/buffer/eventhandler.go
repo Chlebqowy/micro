@@ -4,11 +4,11 @@ import (
 	"bytes"
 	"time"
 
+	"github.com/micro-editor/micro/v2/internal/config"
+	ulua "github.com/micro-editor/micro/v2/internal/lua"
+	"github.com/micro-editor/micro/v2/internal/screen"
+	"github.com/micro-editor/micro/v2/internal/util"
 	dmp "github.com/sergi/go-diff/diffmatchpatch"
-	"github.com/zyedidia/micro/v2/internal/config"
-	ulua "github.com/zyedidia/micro/v2/internal/lua"
-	"github.com/zyedidia/micro/v2/internal/screen"
-	"github.com/zyedidia/micro/v2/internal/util"
 	luar "layeh.com/gopher-luar"
 )
 
@@ -94,6 +94,8 @@ func (eh *EventHandler) DoTextEvent(t *TextEvent, useUndo bool) {
 					loc.Y -= end.Y - start.Y
 				} else if loc.Y == end.Y && loc.GreaterEqual(end) {
 					loc = loc.MoveLA(-DiffLA(start, end, eh.buf.LineArray), eh.buf.LineArray)
+				} else if loc.GreaterThan(start) {
+					loc = start
 				}
 				return loc
 			}
@@ -217,7 +219,7 @@ func (eh *EventHandler) Remove(start, end Loc) {
 	eh.DoTextEvent(e, true)
 }
 
-// MultipleReplace creates an multiple insertions executes them
+// MultipleReplace creates a replace text event with multiple deltas and executes it
 func (eh *EventHandler) MultipleReplace(deltas []Delta) {
 	e := &TextEvent{
 		C:         *eh.cursors[eh.active],

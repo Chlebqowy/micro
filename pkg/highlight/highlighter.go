@@ -86,8 +86,7 @@ func findIndex(regex *regexp.Regexp, skip *regexp.Regexp, str []byte) []int {
 	var strbytes []byte
 	if skip != nil {
 		strbytes = skip.ReplaceAllFunc(str, func(match []byte) []byte {
-			res := make([]byte, CharacterCount(match))
-			return res
+			return make([]byte, len(match))
 		})
 	} else {
 		strbytes = str
@@ -125,7 +124,7 @@ func (h *Highlighter) highlightRegion(highlights LineMatch, start int, canMatchE
 	searchNesting := true
 	endLoc := findIndex(curRegion.end, curRegion.skip, line)
 	if endLoc != nil {
-		if start == endLoc[0] {
+		if endLoc[0] == 0 {
 			searchNesting = false
 		} else {
 			firstLoc = endLoc
@@ -142,17 +141,9 @@ func (h *Highlighter) highlightRegion(highlights LineMatch, start int, canMatchE
 			}
 		}
 	}
-	if firstRegion != nil && firstLoc[0] != lineLen {
-		if !statesOnly {
-			highlights[start+firstLoc[0]] = firstRegion.limitGroup
-		}
-		h.highlightEmptyRegion(highlights, start+firstLoc[1], canMatchEnd, lineNum, sliceStart(line, firstLoc[1]), statesOnly)
-		h.highlightRegion(highlights, start+firstLoc[1], canMatchEnd, lineNum, sliceStart(line, firstLoc[1]), firstRegion, statesOnly)
-		return highlights
-	}
 
 	if !statesOnly {
-		fullHighlights := make([]Group, lineLen)
+		fullHighlights := make([]Group, firstLoc[0])
 		for i := 0; i < len(fullHighlights); i++ {
 			fullHighlights[i] = curRegion.group
 		}
@@ -160,12 +151,10 @@ func (h *Highlighter) highlightRegion(highlights LineMatch, start int, canMatchE
 		if searchNesting {
 			for _, p := range curRegion.rules.patterns {
 				if curRegion.group == curRegion.limitGroup || p.group == curRegion.limitGroup {
-					matches := findAllIndex(p.regex, line)
+					matches := findAllIndex(p.regex, sliceEnd(line, firstLoc[0]))
 					for _, m := range matches {
-						if (endLoc == nil) || (m[0] < endLoc[0]) {
-							for i := m[0]; i < m[1]; i++ {
-								fullHighlights[i] = p.group
-							}
+						for i := m[0]; i < m[1]; i++ {
+							fullHighlights[i] = p.group
 						}
 					}
 				}
@@ -176,6 +165,14 @@ func (h *Highlighter) highlightRegion(highlights LineMatch, start int, canMatchE
 				highlights[start+i] = h
 			}
 		}
+	}
+
+	if firstRegion != nil && firstLoc[0] != lineLen {
+		if !statesOnly {
+			highlights[start+firstLoc[0]] = firstRegion.limitGroup
+		}
+		h.highlightRegion(highlights, start+firstLoc[1], canMatchEnd, lineNum, sliceStart(line, firstLoc[1]), firstRegion, statesOnly)
+		return highlights
 	}
 
 	loc := endLoc

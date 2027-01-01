@@ -17,12 +17,12 @@ import (
 
 	luar "layeh.com/gopher-luar"
 
+	"github.com/micro-editor/micro/v2/internal/config"
+	ulua "github.com/micro-editor/micro/v2/internal/lua"
+	"github.com/micro-editor/micro/v2/internal/screen"
+	"github.com/micro-editor/micro/v2/internal/util"
+	"github.com/micro-editor/micro/v2/pkg/highlight"
 	dmp "github.com/sergi/go-diff/diffmatchpatch"
-	"github.com/zyedidia/micro/v2/internal/config"
-	ulua "github.com/zyedidia/micro/v2/internal/lua"
-	"github.com/zyedidia/micro/v2/internal/screen"
-	"github.com/zyedidia/micro/v2/internal/util"
-	"github.com/zyedidia/micro/v2/pkg/highlight"
 	"golang.org/x/text/encoding"
 	"golang.org/x/text/encoding/htmlindex"
 	"golang.org/x/text/encoding/unicode"
@@ -355,9 +355,9 @@ func NewBufferFromString(text, path string, btype BufType) *Buffer {
 // Places the cursor at startcursor. If startcursor is -1, -1 places the
 // cursor at an autodetected location (based on savecursor or :LINE:COL)
 func NewBuffer(r io.Reader, size int64, path string, btype BufType, cmd Command) *Buffer {
-	absPath, err := filepath.Abs(path)
-	if err != nil {
-		absPath = path
+	absPath := path
+	if btype == BTDefault && path != "" {
+		absPath = util.ResolvePath(path)
 	}
 
 	b := new(Buffer)
@@ -391,6 +391,7 @@ func NewBuffer(r io.Reader, size int64, path string, btype BufType, cmd Command)
 		}
 		config.UpdatePathGlobLocals(b.Settings, absPath)
 
+		var err error
 		b.encoding, err = htmlindex.Get(b.Settings["encoding"].(string))
 		if err != nil {
 			b.encoding = unicode.UTF8
@@ -489,7 +490,7 @@ func NewBuffer(r io.Reader, size int64, path string, btype BufType, cmd Command)
 		}
 	}
 
-	err = config.RunPluginFn("onBufferOpen", luar.New(ulua.L, b))
+	err := config.RunPluginFn("onBufferOpen", luar.New(ulua.L, b))
 	if err != nil {
 		screen.TermMessage(err)
 	}
@@ -501,11 +502,14 @@ func NewBuffer(r io.Reader, size int64, path string, btype BufType, cmd Command)
 
 // CloseOpenBuffers removes all open buffers
 func CloseOpenBuffers() {
-	for i, buf := range OpenBuffers {
-		buf.Fini()
-		OpenBuffers[i] = nil
+	// use a copy, since we're gonna remove elements from OpenBuffers
+	// while iterating
+	buffers := make([]*Buffer, len(OpenBuffers))
+	copy(buffers, OpenBuffers)
+
+	for _, buf := range buffers {
+		buf.Close()
 	}
-	OpenBuffers = OpenBuffers[:0]
 }
 
 // Close removes this buffer from the list of open buffers
@@ -524,10 +528,12 @@ func (b *Buffer) Close() {
 // Fini should be called when a buffer is closed and performs
 // some cleanup
 func (b *Buffer) Fini() {
-	if !b.Modified() {
-		b.Serialize()
+	if !b.Shared() {
+		if !b.Modified() {
+			b.Serialize()
+		}
+		b.CancelBackup()
 	}
-	b.CancelBackup()
 
 	if b.Type == BTStdout {
 		fmt.Fprint(util.Stdout, string(b.Bytes()))
@@ -779,7 +785,7 @@ func resolveIncludes(syndef *highlight.Def) {
 		return
 	}
 
-	var files []*highlight.File
+	resolved := 0
 	for _, f := range config.ListRuntimeFiles(config.RTSyntax) {
 		data, err := f.Data()
 		if err != nil {
@@ -800,16 +806,19 @@ func resolveIncludes(syndef *highlight.Def) {
 					screen.TermMessage("Error parsing syntax file " + f.Name() + ": " + err.Error())
 					continue
 				}
-				files = append(files, file)
+				err = highlight.ResolveInclude(syndef, file)
+				if err != nil {
+					screen.TermMessage("Error parsing syntax file " + f.Name() + ": " + err.Error())
+					continue
+				}
+				resolved++
 				break
 			}
 		}
-		if len(files) >= len(includes) {
+		if resolved >= len(includes) {
 			break
 		}
 	}
-
-	highlight.ResolveIncludes(syndef, files)
 }
 
 // UpdateRules updates the syntax rules and filetype for this buffer

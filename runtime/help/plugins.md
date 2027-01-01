@@ -55,7 +55,8 @@ that micro defines:
 * `postinit()`: initialization function called after the `init()` function of
    all plugins has been called.
 
-* `deinit()`: cleanup function called when your plugin is unloaded or reloaded.
+* `deinit()`: cleanup function called when your plugin is unloaded, reloaded or
+   micro exited.
 
 * `onBufferOpen(buf)`: runs when a buffer is opened. The input contains
    the buffer object.
@@ -153,10 +154,10 @@ The packages and their contents are listed below (in Go type signatures):
 
     Relevant links:
     [Time](https://pkg.go.dev/time#Duration)
-    [BufPane](https://pkg.go.dev/github.com/zyedidia/micro/v2/internal/action#BufPane)
-    [InfoPane](https://pkg.go.dev/github.com/zyedidia/micro/v2/internal/action#InfoPane)
-    [Tab](https://pkg.go.dev/github.com/zyedidia/micro/v2/internal/action#Tab)
-    [TabList](https://pkg.go.dev/github.com/zyedidia/micro/v2/internal/action#TabList)
+    [BufPane](https://pkg.go.dev/github.com/micro-editor/micro/v2/internal/action#BufPane)
+    [InfoPane](https://pkg.go.dev/github.com/micro-editor/micro/v2/internal/action#InfoPane)
+    [Tab](https://pkg.go.dev/github.com/micro-editor/micro/v2/internal/action#Tab)
+    [TabList](https://pkg.go.dev/github.com/micro-editor/micro/v2/internal/action#TabList)
 
 * `micro/config`
     - `MakeCommand(name string, action func(bp *BufPane, args[]string),
@@ -237,8 +238,8 @@ The packages and their contents are listed below (in Go type signatures):
     - `ConfigDir`: the path to micro's currently active config directory.
 
     Relevant links:
-    [Buffer](https://pkg.go.dev/github.com/zyedidia/micro/v2/internal/buffer#Buffer)
-    [buffer.Completer](https://pkg.go.dev/github.com/zyedidia/micro/v2/internal/buffer#Completer)
+    [Buffer](https://pkg.go.dev/github.com/micro-editor/micro/v2/internal/buffer#Buffer)
+    [buffer.Completer](https://pkg.go.dev/github.com/micro-editor/micro/v2/internal/buffer#Completer)
     [Error](https://pkg.go.dev/builtin#error)
     [filepath.Match](https://pkg.go.dev/path/filepath#Match)
 
@@ -304,7 +305,7 @@ The packages and their contents are listed below (in Go type signatures):
 
     Relevant links:
     [Cmd](https://pkg.go.dev/os/exec#Cmd)
-    [BufPane](https://pkg.go.dev/github.com/zyedidia/micro/v2/internal/action#BufPane)
+    [BufPane](https://pkg.go.dev/github.com/micro-editor/micro/v2/internal/action#BufPane)
     [Error](https://pkg.go.dev/builtin#error)
 
 * `micro/buffer`
@@ -345,10 +346,10 @@ The packages and their contents are listed below (in Go type signatures):
     - `LogBuf() *Buffer`: returns the log buffer.
 
     Relevant links:
-    [Message](https://pkg.go.dev/github.com/zyedidia/micro/v2/internal/buffer#Message)
-    [Loc](https://pkg.go.dev/github.com/zyedidia/micro/v2/internal/buffer#Loc)
-    [display.SLoc](https://pkg.go.dev/github.com/zyedidia/micro/v2/internal/display#SLoc)
-    [Buffer](https://pkg.go.dev/github.com/zyedidia/micro/v2/internal/buffer#Buffer)
+    [Message](https://pkg.go.dev/github.com/micro-editor/micro/v2/internal/buffer#Message)
+    [Loc](https://pkg.go.dev/github.com/micro-editor/micro/v2/internal/buffer#Loc)
+    [display.SLoc](https://pkg.go.dev/github.com/micro-editor/micro/v2/internal/display#SLoc)
+    [Buffer](https://pkg.go.dev/github.com/micro-editor/micro/v2/internal/buffer#Buffer)
     [Error](https://pkg.go.dev/builtin#error)
 
 * `micro/util`
@@ -376,7 +377,7 @@ returned by the functions have many methods. The Lua plugin may access any
 public methods of an object returned by any of the functions above.
 Unfortunately, it is not possible to list all the available functions on this
 page. Please go to the internal documentation at
-https://pkg.go.dev/github.com/zyedidia/micro/v2/internal to see the full list
+https://pkg.go.dev/github.com/micro-editor/micro/v2/internal to see the full list
 of available methods. Note that only methods of types that are available to
 plugins via the functions above can be called from a plugin. For an even more
 detailed reference, see the source code on Github.
@@ -518,7 +519,7 @@ If you'd like to publish a plugin you've made as an official plugin, you should
 upload your plugin online (preferably to Github) and add a `repo.json` file.
 This file will contain the metadata for your plugin. Here is an example:
 
-```json
+```jsonc
 [{
   "Name": "pluginname",
   "Description": "Here is a nice concise description of my plugin",
